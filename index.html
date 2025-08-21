@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Islamic Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    body {
+      background: linear-gradient(to right, #d4fc79, #96e6a1);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding-top: 90px; /* space for logo */
+    }
+    .top-bar {
+      background: #004d40;
+      color: white;
+      padding: 12px 0;
+      font-size: 14px;
+    }
+    .top-bar a { color: white; text-decoration: none; margin: 0 10px; }
+    .card-custom {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .card-custom:hover { 
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .icon { font-size: 22px; margin-right: 8px; }
+    .blockquote-footer { font-size: 13px; color: #555; }
+  </style>
+</head>
+<body>
+  <!-- Top Menu -->
+  <div class="top-bar fixed-top">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+      <div>
+        📧 <a href="mailto:info@example.com">aliahmed22.pk@gmail.com</a> | ☎ +92-313-6760675
+      </div>
+      <div>
+        <h4 style="margin:0;">🕌 My Islamic Portal</h4>
+      </div>
+      <div id="date-time"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container mt-4">
+    <div class="row">
+      <!-- Left Side (Quran & Hadith) -->
+      <div class="col-md-8">
+        <!-- Quran Box -->
+        <div class="card card-custom mb-4 p-3">
+          <h5><span class="icon">📖</span>Qur’an Verse</h5>
+          <blockquote class="blockquote mb-2">
+            <p id="quran-verse-en">Loading English...</p>
+            <footer class="blockquote-footer" id="quran-ref-en"></footer>
+          </blockquote>
+          <blockquote class="blockquote">
+            <p id="quran-verse-ur">Loading Urdu...</p>
+            <footer class="blockquote-footer" id="quran-ref-ur"></footer>
+          </blockquote>
+        </div>
+        <!-- Hadith Box -->
+        <div class="card card-custom p-3">
+          <h5><span class="icon">✨</span>Hadith</h5>
+          <blockquote class="blockquote mb-2">
+            <p id="hadith-text-en">Loading English...</p>
+            <footer class="blockquote-footer" id="hadith-ref-en"></footer>
+          </blockquote>
+          <blockquote class="blockquote">
+            <p id="hadith-text-ur">Loading Urdu...</p>
+            <footer class="blockquote-footer" id="hadith-ref-ur"></footer>
+          </blockquote>
+        </div>
+      </div>
+
+      <!-- Right Side (Prayer Times & Weather + Quotes) -->
+      <div class="col-md-4">
+        <div class="card card-custom p-3 mb-3">
+          <h5><span class="icon">🕌</span>Prayer Times</h5>
+          <table class="table table-sm">
+            <thead class="table-dark">
+              <tr><th>Prayer</th><th>Start</th><th>End</th></tr>
+            </thead>
+            <tbody id="prayer-times">
+              <tr><td colspan="3">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Weather Widget -->
+        <div class="card card-custom p-3">
+          <h5><span class="icon">🌤️</span>Current Weather</h5>
+          <div id="weather-box">Fetching location...</div>
+        </div>
+        <!-- Quote Box -->
+        <div class="card card-custom p-3 mt-3">
+        <h5><span class="icon">💡</span>Quote of the Moment</h5>
+        <blockquote class="blockquote mb-2">
+            <p id="quote-text">Loading...</p>
+            <footer class="blockquote-footer" id="quote-ref"></footer>
+        </blockquote>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Auto Clock & Islamic Date
+    async function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString();
+      const dateStr = now.toLocaleDateString('en-GB');
+
+      let hijriDate = '';
+      try {
+        const res = await axios.get(`https://api.aladhan.com/v1/gToH/${now.getDate()}-${now.getMonth()+1}-${now.getFullYear()}`);
+        hijriDate = res.data.data.hijri.date + " (" + res.data.data.hijri.weekday.ar + ")";
+      } catch {
+        hijriDate = "Hijri API error";
+      }
+      document.getElementById("date-time").innerHTML = `${dateStr} | ${timeStr}<br><small>${hijriDate}</small>`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Quran Verse API
+    async function loadQuran() {
+      try {
+        const res = await axios.get("https://api.alquran.cloud/v1/ayah/random/en.asad");
+        const verse = res.data.data.text;
+        const surah = res.data.data.surah.englishName;
+        const number = res.data.data.numberInSurah;
+
+        // Urdu translation
+        const urdu = await axios.get(`https://api.alquran.cloud/v1/ayah/${res.data.data.number}/ur.jalandhry`);
+
+        document.getElementById("quran-verse-en").innerText = verse;
+        document.getElementById("quran-ref-en").innerText = `${surah} - Ayah ${number}`;
+        document.getElementById("quran-verse-ur").innerText = urdu.data.data.text;
+        document.getElementById("quran-ref-ur").innerText = `${urdu.data.data.surah.englishName} - آیت ${urdu.data.data.numberInSurah}`;
+      } catch {
+        document.getElementById("quran-verse-en").innerText = "Error loading Quran verse.";
+      }
+    }
+    loadQuran();
+    setInterval(loadQuran, 60000);
+
+    // Hadith API
+    async function loadHadith() {
+      try {
+        const res = await axios.get("https://random-hadith-generator.vercel.app/bukhari/");
+        const hadith = res.data.data.hadith_english;
+        const ref = res.data.data.refno;
+
+        document.getElementById("hadith-text-en").innerText = hadith;
+        document.getElementById("hadith-ref-en").innerText = `Reference: ${ref}`;
+        document.getElementById("hadith-text-ur").innerText = "یہ حدیث کا اردو ترجمہ ابھی دستیاب نہیں ہے۔";
+        document.getElementById("hadith-ref-ur").innerText = `حوالہ: ${ref}`;
+      } catch {
+        document.getElementById("hadith-text-en").innerText = "Error loading Hadith.";
+      }
+    }
+    loadHadith();
+
+    // Prayer Times
+    async function loadPrayerTimes() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          try {
+            const res = await axios.get(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=2`);
+            const t = res.data.data.timings;
+            document.getElementById("prayer-times").innerHTML = `
+              <tr><td>Fajr</td><td>${t.Fajr}</td><td>${t.Sunrise}</td></tr>
+              <tr><td>Dhuhr</td><td>${t.Dhuhr}</td><td>${t.Asr}</td></tr>
+              <tr><td>Asr</td><td>${t.Asr}</td><td>${t.Maghrib}</td></tr>
+              <tr><td>Maghrib</td><td>${t.Maghrib}</td><td>${t.Isha}</td></tr>
+              <tr><td>Isha</td><td>${t.Isha}</td><td>${t.Midnight}</td></tr>
+            `;
+          } catch {
+            document.getElementById("prayer-times").innerHTML = "<tr><td colspan='3'>Error loading times</td></tr>";
+          }
+        });
+      }
+    }
+    loadPrayerTimes();
+
+    // Weather Widget
+    async function loadWeather(lat, lon) {
+      const apiKey = "cc2f564bea38f8b37f19b9e619e0aa97";
+      try {
+        const res = await axios.get(
+          `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`
+        );
+        const d = res.data;
+        document.getElementById("weather-box").innerHTML = `
+          <div class="d-flex align-items-center">
+            <img src="https://openweathermap.org/img/wn/${d.weather[0].icon}@2x.png">
+            <div class="ms-2">
+              <strong>${d.main.temp}°C</strong><br>
+              ${d.weather[0].description}<br>
+              <small>${d.name}</small>
+            </div>
+          </div>
+        `;
+      } catch {
+        try {
+          const res = await axios.get(`https://wttr.in/${lat},${lon}?format=j1`);
+          const d = res.data.current_condition[0];
+          document.getElementById("weather-box").innerHTML = `
+            <div>
+              <strong>${d.temp_C}°C</strong><br>
+              ${d.weatherDesc[0].value}<br>
+              <small>Backup Weather API</small>
+            </div>
+          `;
+        } catch {
+          document.getElementById("weather-box").innerHTML = "Weather unavailable ❌";
+        }
+      }
+    }
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => loadWeather(pos.coords.latitude, pos.coords.longitude),
+        () => { document.getElementById("weather-box").innerHTML = "Location blocked ❌"; }
+      );
+    } else {
+      document.getElementById("weather-box").innerHTML = "Geolocation not supported ❌";
+    }
+
+     // General Quote (Quotable API)
+  async function loadQuote() {
+    try {
+      const res = await axios.get("https://api.quotable.io/random");
+      const data = res.data;
+      document.getElementById("quote-text").innerText = `"${data.content}"`;
+      document.getElementById("quote-ref").innerText = `— ${data.author}`;
+    } catch {
+      document.getElementById("quote-text").innerText = "⚠️ Error loading quote.";
+      document.getElementById("quote-ref").innerText = "";
+    }
+  }
+  loadQuote();
+  setInterval(loadQuote, 20000); // Har 20 second me naya quote
+  </script>
+</body>
+</html>
